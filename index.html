@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Declutter Tracker</title>
+<meta name="description" content="Track your decluttering progress with daily challenges and quarterly goals">
+<meta name="theme-color" content="#7a3e3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Declutter">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --pink-50: #fdf2f0;
+    --pink-100: #f9e0db;
+    --pink-200: #f0c4bb;
+    --pink-300: #e0a196;
+    --pink-400: #c8796e;
+    --pink-500: #b5635a;
+    --pink-600: #9e504a;
+    --pink-700: #7a3e3a;
+    --pink-800: #5c2d2a;
+    --pink-900: #3d1d1b;
+    --warm-50: #fefaf8;
+    --warm-100: #f9f1ec;
+    --warm-200: #f0e3da;
+    --gray-50: #faf8f7;
+    --gray-100: #f0edeb;
+    --gray-200: #e5e0dd;
+    --gray-300: #d1cbc6;
+    --gray-400: #a89f98;
+    --gray-500: #7d746e;
+    --gray-600: #5c5450;
+    --gray-700: #3d3633;
+    --gray-800: #2a2422;
+    --shadow-sm: 0 1px 3px rgba(92,45,42,0.06);
+    --shadow-md: 0 4px 12px rgba(92,45,42,0.1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: linear-gradient(135deg, var(--warm-50) 0%, var(--pink-50) 50%, var(--warm-100) 100%);
+    min-height: 100vh;
+    color: var(--gray-700);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+
+  /* Header */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--pink-500), var(--pink-700));
+    color: white; font-size: 18px;
+  }
+  .header-title { font-size: 18px; font-weight: 700; color: var(--gray-800); letter-spacing: -0.01em; }
+  .header-sub { font-size: 11px; color: var(--gray-400); }
+  .date-picker {
+    display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.8);
+    border-radius: 8px; padding: 6px 10px; border: 1px solid var(--gray-200);
+  }
+  .date-picker svg { color: var(--pink-500); }
+  .date-picker input {
+    font-size: 11px; font-weight: 500; color: var(--gray-600); background: transparent;
+    border: none; outline: none; cursor: pointer; font-family: inherit;
+  }
+
+  /* Stats Bar */
+  .stats-bar { display: flex; gap: 8px; margin: 16px 0; }
+  .stat-card {
+    flex: 1; background: rgba(255,255,255,0.7); backdrop-filter: blur(8px);
+    border-radius: 14px; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.5);
+  }
+  .stat-label { font-size: 11px; color: var(--gray-400); }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-value.pink { color: var(--pink-600); }
+  .stat-value.warm { color: var(--pink-700); }
+  .stat-value.streak { color: #c77a2e; }
+  .stat-sub { font-size: 11px; color: var(--gray-400); }
+  .progress-bar-bg { width: 100%; background: var(--gray-200); border-radius: 99px; height: 6px; margin-top: 4px; }
+  .progress-bar-fill { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--pink-500), var(--pink-400)); transition: width 0.3s; }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex; gap: 4px; background: rgba(255,255,255,0.5); border-radius: 14px;
+    padding: 4px; border: 1px solid rgba(255,255,255,0.5); margin-bottom: 16px;
+  }
+  .tab-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 500;
+    border: none; cursor: pointer; background: transparent; color: var(--gray-400);
+    transition: all 0.2s; font-family: inherit;
+  }
+  .tab-btn.active { background: white; color: var(--pink-600); box-shadow: var(--shadow-sm); font-weight: 600; }
+  .tab-btn:hover:not(.active) { color: var(--gray-600); }
+  .tab-btn svg { width: 14px; height: 14px; }
+
+  /* Cards */
+  .card {
+    background: white; border-radius: 18px; padding: 18px; box-shadow: var(--shadow-sm);
+    border: 1px solid var(--gray-100); margin-bottom: 12px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--gray-800); margin-bottom: 12px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+
+  /* Form Elements */
+  .form-label { display: block; font-size: 11px; font-weight: 500; color: var(--gray-400); margin-bottom: 4px; }
+  .form-group { margin-bottom: 12px; }
+
+  .select-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; background: white; border: 1px solid var(--gray-200);
+    border-radius: 10px; font-size: 13px; cursor: pointer; color: var(--gray-700);
+    font-family: inherit; transition: border-color 0.2s;
+  }
+  .select-btn:hover { border-color: var(--gray-300); }
+  .select-btn .placeholder { color: var(--gray-400); }
+
+  .dropdown {
+    position: absolute; z-index: 50; margin-top: 4px; width: 100%; background: white;
+    border: 1px solid var(--gray-200); border-radius: 10px; box-shadow: var(--shadow-md);
+    max-height: 200px; overflow-y: auto;
+  }
+  .dropdown-item {
+    width: 100%; text-align: left; padding: 8px 12px; font-size: 12px; border: none;
+    background: transparent; cursor: pointer; color: var(--gray-600); font-family: inherit;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dropdown-item:hover { background: var(--pink-50); }
+  .dropdown-item.selected { background: var(--pink-50); color: var(--pink-600); font-weight: 500; }
+
+  .amount-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .amount-btn {
+    display: flex; flex-direction: column; align-items: center; padding: 8px 4px;
+    border-radius: 10px; border: 1px solid var(--gray-200); background: white;
+    cursor: pointer; transition: all 0.2s; font-family: inherit;
+  }
+  .amount-btn:hover { border-color: var(--gray-300); }
+  .amount-btn.selected { border-color: var(--pink-400); background: var(--pink-50); }
+  .amount-btn .num { font-size: 14px; font-weight: 700; color: var(--gray-700); }
+  .amount-btn.selected .num { color: var(--pink-600); }
+  .amount-btn .lbl { font-size: 9px; margin-top: 2px; color: var(--gray-500); text-align: center; line-height: 1.2; }
+
+  .btn-primary {
+    flex: 1; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    color: white; border: none; cursor: pointer; font-family: inherit;
+    background: linear-gradient(135deg, var(--pink-500), var(--pink-700));
+    box-shadow: var(--shadow-md); transition: all 0.2s;
+  }
+  .btn-primary:hover { box-shadow: 0 6px 16px rgba(92,45,42,0.15); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+  .btn-secondary {
+    padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gray-200);
+    background: white; cursor: pointer; color: var(--gray-500); display: flex;
+    align-items: center; justify-content: center; transition: background 0.2s;
+  }
+  .btn-secondary:hover { background: var(--gray-50); }
+
+  /* Entries */
+  .entry-row {
+    display: flex; align-items: center; gap: 8px; padding: 6px 0;
+    border-bottom: 1px solid var(--gray-100); position: relative;
+  }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-icon {
+    width: 28px; height: 28px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+  }
+  .entry-info { flex: 1; min-width: 0; }
+  .entry-name { font-size: 11px; font-weight: 500; color: var(--gray-700); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry-meta { font-size: 11px; color: var(--gray-400); }
+  .entry-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; flex-shrink: 0;
+  }
+  .entry-delete {
+    width: 22px; height: 22px; border-radius: 6px; border: none; background: transparent;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--gray-300); transition: all 0.2s; flex-shrink: 0; opacity: 0;
+  }
+  .entry-row:hover .entry-delete { opacity: 1; }
+  .entry-delete:hover { color: #dc2626; background: #fef2f2; }
+
+  /* Challenge */
+  .challenge-icon {
+    width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+    background: linear-gradient(135deg, #fde68a, var(--pink-300));
+  }
+  .challenge-label { font-size: 11px; font-weight: 500; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.05em; text-align: center; margin-bottom: 4px; }
+  .challenge-text { font-size: 14px; font-weight: 600; color: var(--gray-800); line-height: 1.5; text-align: center; margin-bottom: 16px; }
+  .challenge-meta { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 11px; color: var(--gray-400); margin-bottom: 16px; }
+  .btn-challenge {
+    width: 100%; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    color: white; border: none; cursor: pointer; font-family: inherit;
+    background: linear-gradient(135deg, #e8956a, var(--pink-500));
+    box-shadow: var(--shadow-md); transition: all 0.2s;
+  }
+  .btn-challenge:hover { box-shadow: 0 6px 16px rgba(181,99,90,0.2); }
+  .challenge-done {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px; background: #f0fdf4; border-radius: 12px;
+    font-size: 13px; font-weight: 600; color: #16a34a;
+  }
+
+  /* Goals */
+  .goal-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .goal-icon {
+    width: 28px; height: 28px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+  }
+  .goal-label { font-size: 11px; font-weight: 500; color: var(--gray-600); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .goal-actual { font-size: 11px; color: var(--gray-400); width: 32px; text-align: right; }
+  .goal-slash { font-size: 11px; color: var(--gray-300); }
+  .goal-input {
+    width: 56px; text-align: center; font-size: 12px; font-weight: 500; font-family: inherit;
+    border: 1px solid var(--gray-200); border-radius: 8px; padding: 6px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .goal-input:focus { border-color: var(--pink-400); box-shadow: 0 0 0 2px rgba(181,99,90,0.1); }
+
+  .preset-bar { display: flex; gap: 8px; }
+  .preset-btn {
+    flex: 1; padding: 8px; border-radius: 12px; font-size: 11px; font-weight: 500;
+    border: 1px solid; cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .preset-light { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
+  .preset-light:hover { background: #dcfce7; }
+  .preset-mod { background: var(--pink-50); border-color: var(--pink-200); color: var(--pink-600); }
+  .preset-mod:hover { background: var(--pink-100); }
+  .preset-ambi { background: #fef3c7; border-color: #fde68a; color: #b45309; }
+  .preset-ambi:hover { background: #fde68a; }
+
+  /* History */
+  .history-filter { display: flex; gap: 8px; margin-bottom: 8px; }
+  .filter-input {
+    flex: 1; display: flex; align-items: center; gap: 6px; background: var(--gray-50);
+    border-radius: 8px; padding: 8px 10px; border: 1px solid var(--gray-200);
+  }
+  .filter-input input {
+    flex: 1; font-size: 11px; font-weight: 500; color: var(--gray-600); background: transparent;
+    border: none; outline: none; cursor: pointer; font-family: inherit;
+  }
+  .filter-clear {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--gray-200);
+    font-size: 11px; font-weight: 500; color: var(--gray-500); background: white;
+    cursor: pointer; font-family: inherit;
+  }
+  .filter-clear:hover { background: var(--gray-50); }
+  .date-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .date-chip {
+    padding: 4px 10px; border-radius: 6px; background: var(--pink-50);
+    border: 1px solid var(--pink-200); font-size: 11px; font-weight: 500;
+    color: var(--pink-600); cursor: pointer; font-family: inherit;
+  }
+  .date-chip:hover { background: var(--pink-100); }
+  .date-group-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .date-group-label { font-size: 12px; font-weight: 600; color: var(--gray-600); }
+  .date-group-total {
+    font-size: 11px; font-weight: 700; color: var(--pink-600);
+    background: var(--pink-50); padding: 2px 8px; border-radius: 99px;
+  }
+
+  /* Progress bars */
+  .cat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cat-bar-wrap { flex: 1; }
+  .cat-bar-header { display: flex; justify-content: space-between; align-items: baseline; }
+  .cat-bar-name { font-size: 11px; font-weight: 500; color: var(--gray-600); }
+  .cat-bar-nums { font-size: 11px; color: var(--gray-400); }
+  .cat-bar-bg { width: 100%; background: var(--gray-100); border-radius: 99px; height: 6px; margin-top: 4px; }
+  .cat-bar-fill { height: 6px; border-radius: 99px; transition: width 0.3s; }
+  .cat-pct { font-size: 11px; font-weight: 700; width: 36px; text-align: right; }
+
+  /* Chart container */
+  .chart-container { position: relative; height: 220px; margin: 8px 0; }
+  .chart-container-pie { position: relative; height: 220px; margin: 8px 0; }
+
+  /* Empty state */
+  .empty { padding: 40px 20px; text-align: center; }
+  .empty-icon { font-size: 28px; color: var(--gray-300); margin-bottom: 8px; }
+  .empty-text { font-size: 13px; color: var(--gray-400); }
+  .empty-sub { font-size: 11px; color: var(--gray-300); margin-top: 4px; }
+
+  /* Toast */
+  .toast {
+    background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;
+    padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+    margin-bottom: 12px; animation: pulse 1s ease-in-out;
+  }
+  .toast-text { font-size: 13px; font-weight: 500; color: #16a34a; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+  /* Data management */
+  .data-bar {
+    display: flex; gap: 8px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--gray-100);
+  }
+  .data-btn {
+    flex: 1; padding: 8px; border-radius: 10px; font-size: 11px; font-weight: 500;
+    border: 1px solid var(--gray-200); background: white; cursor: pointer;
+    color: var(--gray-500); font-family: inherit; transition: all 0.15s;
+  }
+  .data-btn:hover { background: var(--gray-50); color: var(--gray-700); }
+  .data-btn.danger { color: #dc2626; border-color: #fecaca; }
+  .data-btn.danger:hover { background: #fef2f2; }
+
+  /* View All link */
+  .view-all {
+    font-size: 11px; color: var(--pink-500); font-weight: 500; cursor: pointer;
+    background: none; border: none; font-family: inherit;
+  }
+  .view-all:hover { color: var(--pink-700); }
+
+  /* Footer */
+  .footer { text-align: center; padding: 24px 0; font-size: 11px; color: var(--gray-300); }
+
+  /* Hidden file input */
+  #import-input { display: none; }
+
+  .relative { position: relative; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Responsive touch targets for mobile */
+  @media (hover: none) {
+    .entry-delete { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">&#10024;</div>
+      <div>
+        <div class="header-title">Declutter Tracker</div>
+        <div class="header-sub">Less stuff, more life</div>
+      </div>
+    </div>
+    <div class="date-picker">
+      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <input type="date" id="current-date">
+    </div>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">This Quarter</div>
+      <div class="stat-value pink" id="stat-total">0</div>
+      <div class="stat-sub">items cleared</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Goal Progress</div>
+      <div class="stat-value warm" id="stat-pct">0%</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="stat-bar" style="width:0%"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Streak</div>
+      <div style="display:flex;align-items:center;gap:4px">
+        <span style="font-size:16px">&#128293;</span>
+        <div class="stat-value streak" id="stat-streak">0</div>
+      </div>
+      <div class="stat-sub" id="stat-streak-label">days</div>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="log">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      Log
+    </button>
+    <button class="tab-btn" data-tab="history">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+      History
+    </button>
+    <button class="tab-btn" data-tab="challenge">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      Challenge
+    </button>
+    <button class="tab-btn" data-tab="progress">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Progress
+    </button>
+    <button class="tab-btn" data-tab="goals">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      Goals
+    </button>
+  </div>
+
+  <!-- LOG TAB -->
+  <div class="tab-content active" id="tab-log">
+    <div class="card">
+      <div class="card-title">What did you declutter?</div>
+
+      <div class="form-group relative">
+        <div class="form-label">Category</div>
+        <button class="select-btn" id="cat-btn"><span class="placeholder">Choose a category...</span><span style="font-size:10px;color:var(--gray-400)">&#9660;</span></button>
+        <div class="dropdown" id="cat-dropdown" style="display:none"></div>
+      </div>
+
+      <div class="form-group relative">
+        <div class="form-label">Room</div>
+        <button class="select-btn" id="room-btn"><span class="placeholder">Which room?</span><span style="font-size:10px;color:var(--gray-400)">&#9660;</span></button>
+        <div class="dropdown" id="room-dropdown" style="display:none"></div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-label">How much?</div>
+        <div class="amount-grid" id="amount-grid"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;padding-top:4px">
+        <button class="btn-primary" id="log-btn" disabled>Log It</button>
+        <button class="btn-secondary" id="undo-btn" style="display:none" title="Undo last entry">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="log-toast" style="display:none" class="toast">
+      <span style="color:#16a34a;font-size:14px">&#10003;</span>
+      <span class="toast-text">Nice work! Keep it going.</span>
+    </div>
+
+    <div id="recent-entries" style="display:none" class="card">
+      <div class="card-header">
+        <span class="card-title" style="margin-bottom:0">Recent Entries</span>
+        <button class="view-all" id="view-all-btn">View All History</button>
+      </div>
+      <div id="recent-list"></div>
+    </div>
+
+    <!-- Data management -->
+    <div class="card" style="background:rgba(255,255,255,0.7)">
+      <div class="card-title">Your Data</div>
+      <p style="font-size:11px;color:var(--gray-400);margin-bottom:8px">Export your data to save it, or import a previous backup to pick up where you left off.</p>
+      <div class="data-bar" style="margin-top:0;padding-top:0;border-top:none">
+        <button class="data-btn" id="export-btn">&#128190; Export Data</button>
+        <button class="data-btn" id="import-btn">&#128194; Import Data</button>
+        <button class="data-btn danger" id="clear-btn">&#128465; Clear All</button>
+      </div>
+      <input type="file" id="import-input" accept=".json">
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div class="tab-content" id="tab-history">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" style="margin-bottom:0">Entry History</span>
+        <span style="font-size:11px;color:var(--gray-400)" id="history-count">0 total entries</span>
+      </div>
+      <div class="history-filter">
+        <div class="filter-input">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--pink-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <input type="date" id="history-date-filter" placeholder="Filter by date...">
+        </div>
+        <button class="filter-clear" id="history-clear-filter" style="display:none">Show All</button>
+      </div>
+      <div class="date-chips" id="history-chips"></div>
+    </div>
+    <div id="history-entries"></div>
+  </div>
+
+  <!-- CHALLENGE TAB -->
+  <div class="tab-content" id="tab-challenge">
+    <div class="card" style="text-align:center">
+      <div class="challenge-icon">&#10024;</div>
+      <div class="challenge-label">Today's Challenge</div>
+      <div class="challenge-text" id="challenge-text"></div>
+      <div class="challenge-meta" id="challenge-meta"></div>
+      <div id="challenge-action"></div>
+    </div>
+    <div class="card" style="background:rgba(255,255,255,0.7)">
+      <p style="font-size:11px;color:var(--gray-400);text-align:center">
+        Challenges completed this quarter: <strong style="color:var(--pink-600)" id="challenges-count">0</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- PROGRESS TAB -->
+  <div class="tab-content" id="tab-progress">
+    <div class="card">
+      <div class="card-title" id="progress-title">Progress by Category</div>
+      <p style="font-size:11px;color:var(--gray-400);margin-bottom:8px" id="progress-subtitle"></p>
+      <div class="chart-container"><canvas id="progress-chart"></canvas></div>
+      <div id="progress-empty" class="empty" style="display:none">
+        <div class="empty-icon">&#128465;</div>
+        <div class="empty-text">No entries yet this quarter.</div>
+        <div class="empty-sub">Log some decluttering to see your progress!</div>
+      </div>
+    </div>
+    <div class="card" id="room-chart-card" style="display:none">
+      <div class="card-title">Items by Room</div>
+      <div class="chart-container-pie"><canvas id="room-chart"></canvas></div>
+    </div>
+    <div class="card" id="category-breakdown-card" style="display:none">
+      <div class="card-title">Category Breakdown</div>
+      <div id="category-breakdown"></div>
+    </div>
+  </div>
+
+  <!-- GOALS TAB -->
+  <div class="tab-content" id="tab-goals">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title" style="margin-bottom:0" id="goals-title">Goals</div>
+          <p style="font-size:11px;color:var(--gray-400)">Set a target number of items per category</p>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:700;color:var(--pink-600)" id="goals-total">0</div>
+          <div style="font-size:11px;color:var(--gray-400)">total goal</div>
+        </div>
+      </div>
+      <div id="goals-list"></div>
+    </div>
+    <div class="card" style="background:rgba(255,255,255,0.7)">
+      <p style="font-size:11px;font-weight:500;color:var(--gray-600);margin-bottom:8px">Quick Start Presets</p>
+      <div class="preset-bar">
+        <button class="preset-btn preset-light" id="preset-light">Light (50 total)</button>
+        <button class="preset-btn preset-mod" id="preset-mod">Moderate (150)</button>
+        <button class="preset-btn preset-ambi" id="preset-ambi">Ambitious (300)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Made with a little help from Claude</div>
+</div>
+
+<script>
+// ─── DATA ───
+const CATEGORIES = [
+  { id: "clothes", label: "Clothes & Shoes", emoji: "&#128085;", color: "#b5635a" },
+  { id: "books", label: "Books & Media", emoji: "&#128218;", color: "#7a6340" },
+  { id: "kitchen", label: "Kitchen Items", emoji: "&#127860;", color: "#c07050" },
+  { id: "electronics", label: "Electronics & Cords", emoji: "&#128268;", color: "#5a7a7a" },
+  { id: "paper", label: "Paper & Documents", emoji: "&#128196;", color: "#8a7a40" },
+  { id: "furniture", label: "Furniture & Large Items", emoji: "&#128715;", color: "#7a5a6a" },
+  { id: "decor", label: "Decor & Knick-Knacks", emoji: "&#127895;", color: "#b05a70" },
+  { id: "toys", label: "Toys & Games", emoji: "&#127922;", color: "#c07a3a" },
+  { id: "tools", label: "Tools & Hardware", emoji: "&#128295;", color: "#6a6a6a" },
+  { id: "other", label: "Other / Misc", emoji: "&#11088;", color: "#5a8a6a" },
+];
+
+const ROOMS = [
+  "Kitchen", "Living Room", "Primary Bedroom", "Kid's Room", "Guest Room",
+  "Bathroom", "Home Office", "Garage", "Basement", "Attic",
+  "Dining Room", "Laundry Room", "Closet", "Entryway", "Outdoor/Shed"
+];
+
+const AMOUNTS = [
+  { id: "one", label: "Just One", value: 1, emoji: "1" },
+  { id: "a_little", label: "A Little", value: 3, emoji: "~3" },
+  { id: "some", label: "Some", value: 5, emoji: "~5" },
+  { id: "decent", label: "A Decent Amount", value: 8, emoji: "~8" },
+  { id: "a_lot", label: "A Lot!", value: 12, emoji: "12+" },
+];
+
+const CHALLENGES = [
+  { text: "Open one junk drawer and remove 5 things you don't need.", category: "other", room: "Kitchen" },
+  { text: "Find 3 pieces of clothing you haven't worn in the past year.", category: "clothes", room: "Primary Bedroom" },
+  { text: "Recycle a stack of old magazines, catalogs, or junk mail.", category: "paper", room: "Living Room" },
+  { text: "Declutter one kitchen cabinet: expired spices, duplicate utensils, anything unused.", category: "kitchen", room: "Kitchen" },
+  { text: "Gather all the random charging cables and keep only the ones you can identify.", category: "electronics", room: "Home Office" },
+  { text: "Pick a bookshelf and pull 3 books you'll never re-read.", category: "books", room: "Living Room" },
+  { text: "Go through your bathroom cabinet and toss expired products.", category: "other", room: "Bathroom" },
+  { text: "Find one piece of decor that no longer sparks joy. Let it go.", category: "decor", room: "Living Room" },
+  { text: "Tackle the entryway: shoes you never wear, coats from two seasons ago.", category: "clothes", room: "Entryway" },
+  { text: "Open your tool stash: return or toss duplicates and broken items.", category: "tools", room: "Garage" },
+  { text: "Purge old greeting cards, keeping only the truly sentimental ones.", category: "paper", room: "Home Office" },
+  { text: "Donate 3 toys or games your kids have outgrown.", category: "toys", room: "Kid's Room" },
+  { text: "Clear off one flat surface completely. Only put back what belongs.", category: "other", room: "Living Room" },
+  { text: "Sort through your Tupperware. Match lids. Recycle orphans.", category: "kitchen", room: "Kitchen" },
+  { text: "Find 5 items in the garage you forgot you had.", category: "other", room: "Garage" },
+  { text: "Unsubscribe from 5 emails and delete/shred the paper equivalents.", category: "paper", room: "Home Office" },
+  { text: "Go through guest room nightstand and closet: hotel toiletries, random stuff.", category: "other", room: "Guest Room" },
+  { text: "Gather throw pillows and blankets. Keep your favorites, donate the rest.", category: "decor", room: "Living Room" },
+  { text: "Tackle under one bathroom sink. Be ruthless.", category: "other", room: "Bathroom" },
+  { text: "Look through your phone/electronics accessories: old cases, earbuds, cords.", category: "electronics", room: "Home Office" },
+  { text: "Clear out one shelf in the pantry: expired food, items you won't eat.", category: "kitchen", room: "Kitchen" },
+  { text: "Sort through seasonal decor and let go of what you didn't use last year.", category: "decor", room: "Basement" },
+  { text: "Pick a closet. Remove anything that doesn't fit or you don't love.", category: "clothes", room: "Closet" },
+  { text: "Declutter your desk: old papers, dried-out pens, random desk clutter.", category: "paper", room: "Home Office" },
+  { text: "Gather all board games and puzzles. Donate ones with missing pieces.", category: "toys", room: "Living Room" },
+  { text: "Clean out the laundry room: old detergent, single socks, wire hangers.", category: "other", room: "Laundry Room" },
+  { text: "Go through your bag/purse collection. Keep only the ones you actually use.", category: "clothes", room: "Closet" },
+  { text: "Find 3 kitchen gadgets you've used fewer than twice. Donate them.", category: "kitchen", room: "Kitchen" },
+  { text: "Look through old DVDs, CDs, or video games. Digitize or donate.", category: "books", room: "Living Room" },
+  { text: "Tackle one box in the basement or attic that's been sitting unopened.", category: "other", room: "Basement" },
+  { text: "Declutter your nightstand. Only keep what you use every single day.", category: "other", room: "Primary Bedroom" },
+  { text: "Sort kids' art supplies: dried markers, broken crayons, tiny paper scraps.", category: "toys", room: "Kid's Room" },
+  { text: "Go through your spice rack. Toss anything expired or unrecognizable.", category: "kitchen", room: "Kitchen" },
+  { text: "Remove one piece of furniture you've been meaning to get rid of.", category: "furniture", room: "Living Room" },
+  { text: "Clear out under the kitchen sink: old sponges, duplicate cleaners.", category: "kitchen", room: "Kitchen" },
+  { text: "Find and recycle all the random bags: paper, plastic, reusable you don't use.", category: "other", room: "Kitchen" },
+  { text: "Declutter your workout gear: equipment you don't use, clothes that don't fit.", category: "clothes", room: "Garage" },
+  { text: "Go through kids' closet: outgrown clothes, broken toys, old school papers.", category: "clothes", room: "Kid's Room" },
+  { text: "Tackle one section of the garage: holiday stuff, sports gear, or the workbench.", category: "tools", room: "Garage" },
+  { text: "Clear out your medicine cabinet. Check dates on everything.", category: "other", room: "Bathroom" },
+  { text: "Gather all candles: keep your favorites, donate or toss the rest.", category: "decor", room: "Living Room" },
+  { text: "Sort through your linens: mismatched sheets, stained towels, flat pillows.", category: "other", room: "Closet" },
+  { text: "Find one thing in every room to donate. That's at least 5 items!", category: "other", room: "Living Room" },
+  { text: "Go through your digital clutter: delete 20 old files or photos.", category: "electronics", room: "Home Office" },
+  { text: "Pull everything out from under one bed. Only put back what belongs.", category: "other", room: "Primary Bedroom" },
+  { text: "Audit your cleaning supplies. Consolidate duplicates, toss what's empty.", category: "other", room: "Laundry Room" },
+  { text: "Go through your mug collection. You don't need 20 mugs. Pick your top 8.", category: "kitchen", room: "Kitchen" },
+  { text: "Declutter one section of the attic. Label what stays, donate or trash the rest.", category: "other", room: "Attic" },
+  { text: "Pare down your collection of vases, frames, or decorative bowls.", category: "decor", room: "Dining Room" },
+  { text: "Round up all the outdoor toys and gear. Donate what's outgrown or broken.", category: "toys", room: "Outdoor/Shed" },
+];
+
+// ─── STATE ───
+let state = {
+  entries: [],
+  goals: {},
+  completedChallenges: {},
+};
+
+let currentDate = new Date().toISOString().slice(0, 10);
+let selCategory = "";
+let selRoom = "";
+let selAmount = "";
+let historyDateFilter = "";
+let progressChart = null;
+let roomChart = null;
+
+// ─── HELPERS ───
+function getQuarterInfo(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  const month = d.getMonth();
+  const quarter = Math.floor(month / 3) + 1;
+  const year = d.getFullYear();
+  const qStart = new Date(year, (quarter - 1) * 3, 1);
+  const qEnd = new Date(year, quarter * 3, 0);
+  const totalDays = Math.ceil((qEnd - qStart) / 86400000) + 1;
+  const dayOfQ = Math.ceil((d - qStart) / 86400000) + 1;
+  return { quarter, year, totalDays, dayOfQ, label: `Q${quarter} ${year}` };
+}
+
+function getCat(id) { return CATEGORIES.find(c => c.id === id); }
+function getAmt(id) { return AMOUNTS.find(a => a.id === id); }
+
+function formatDate(ds) {
+  const d = new Date(ds + "T12:00:00");
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+function shortDate(ds) {
+  const d = new Date(ds + "T12:00:00");
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function getQuarterEntries() {
+  const qk = getQuarterInfo(currentDate).label;
+  return state.entries.filter(e => getQuarterInfo(e.date).label === qk);
+}
+
+function getStreak() {
+  let count = 0;
+  let d = new Date(currentDate + "T12:00:00");
+  while (true) {
+    const ds = d.toISOString().slice(0, 10);
+    if (state.entries.some(e => e.date === ds)) { count++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return count;
+}
+
+// ─── SAVE / LOAD ───
+function saveState() {
+  try { localStorage.setItem("declutter-tracker-data", JSON.stringify(state)); } catch(e) {}
+}
+function loadState() {
+  try {
+    const saved = localStorage.getItem("declutter-tracker-data");
+    if (saved) { state = JSON.parse(saved); }
+  } catch(e) {}
+}
+
+// ─── RENDER ───
+function renderAll() {
+  renderStats();
+  renderLogForm();
+  renderRecentEntries();
+  renderHistory();
+  renderChallenge();
+  renderProgress();
+  renderGoals();
+}
+
+function renderStats() {
+  const qEntries = getQuarterEntries();
+  const total = qEntries.reduce((s, e) => s + e.value, 0);
+  const qk = getQuarterInfo(currentDate).label;
+  const goals = state.goals[qk] || {};
+  const totalGoal = Object.values(goals).reduce((s, v) => s + v, 0);
+  const pct = totalGoal > 0 ? Math.round((total / totalGoal) * 100) : 0;
+  const streak = getStreak();
+
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-pct").textContent = pct + "%";
+  document.getElementById("stat-bar").style.width = Math.min(100, pct) + "%";
+  document.getElementById("stat-streak").textContent = streak;
+  document.getElementById("stat-streak-label").textContent = streak === 1 ? "day" : "days";
+}
+
+function renderLogForm() {
+  const canLog = selCategory && selRoom && selAmount;
+  const btn = document.getElementById("log-btn");
+  btn.disabled = !canLog;
+  btn.textContent = "Log It";
+
+  // Category button
+  const catBtn = document.getElementById("cat-btn");
+  if (selCategory) {
+    const cat = getCat(selCategory);
+    catBtn.innerHTML = `<span>${cat.emoji} ${cat.label}</span><span style="font-size:10px;color:var(--gray-400)">&#9660;</span>`;
+  } else {
+    catBtn.innerHTML = `<span class="placeholder">Choose a category...</span><span style="font-size:10px;color:var(--gray-400)">&#9660;</span>`;
+  }
+
+  // Room button
+  const roomBtn = document.getElementById("room-btn");
+  if (selRoom) {
+    roomBtn.innerHTML = `<span>${selRoom}</span><span style="font-size:10px;color:var(--gray-400)">&#9660;</span>`;
+  } else {
+    roomBtn.innerHTML = `<span class="placeholder">Which room?</span><span style="font-size:10px;color:var(--gray-400)">&#9660;</span>`;
+  }
+
+  // Amount buttons
+  document.querySelectorAll(".amount-btn").forEach(b => {
+    b.classList.toggle("selected", b.dataset.id === selAmount);
+  });
+
+  // Undo button
+  document.getElementById("undo-btn").style.display = state.entries.length > 0 ? "flex" : "none";
+}
+
+function renderRecentEntries() {
+  const recent = state.entries.slice(-5).reverse();
+  const container = document.getElementById("recent-entries");
+  const list = document.getElementById("recent-list");
+
+  if (recent.length === 0) { container.style.display = "none"; return; }
+  container.style.display = "block";
+  list.innerHTML = recent.map(e => {
+    const cat = getCat(e.category);
+    const amt = getAmt(e.amountId);
+    return `<div class="entry-row" data-id="${e.id}">
+      <div class="entry-icon" style="background:${cat.color}15">${cat.emoji}</div>
+      <div class="entry-info">
+        <div class="entry-name">${cat.label}${e.isChallenge ? ' <span style="color:var(--pink-500)">(Challenge)</span>' : ''}</div>
+        <div class="entry-meta">${e.room} · ${e.date}</div>
+      </div>
+      <span class="entry-badge" style="background:${cat.color}15;color:${cat.color}">${amt.label}</span>
+      <button class="entry-delete" onclick="deleteEntry(${e.id})" title="Delete">&#10005;</button>
+    </div>`;
+  }).join("");
+}
+
+function renderHistory() {
+  const count = document.getElementById("history-count");
+  count.textContent = state.entries.length + " total entries";
+
+  // Clear filter button
+  document.getElementById("history-clear-filter").style.display = historyDateFilter ? "block" : "none";
+
+  // Date chips
+  const uniqueDates = [...new Set(state.entries.map(e => e.date))].sort((a, b) => b.localeCompare(a));
+  const chipsEl = document.getElementById("history-chips");
+  if (uniqueDates.length > 0 && !historyDateFilter) {
+    chipsEl.innerHTML = uniqueDates.slice(0, 7).map(d =>
+      `<button class="date-chip" onclick="setHistoryFilter('${d}')">${shortDate(d)}</button>`
+    ).join("");
+    chipsEl.style.display = "flex";
+  } else {
+    chipsEl.style.display = "none";
+  }
+
+  // Group entries by date
+  const filtered = historyDateFilter ? state.entries.filter(e => e.date === historyDateFilter) : state.entries;
+  const grouped = {};
+  filtered.forEach(e => { if (!grouped[e.date]) grouped[e.date] = []; grouped[e.date].push(e); });
+  const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+  const el = document.getElementById("history-entries");
+  if (sortedDates.length === 0) {
+    el.innerHTML = `<div class="card"><div class="empty">
+      <div class="empty-icon">&#128203;</div>
+      <div class="empty-text">${historyDateFilter ? "No entries on this date." : "No entries yet."}</div>
+      <div class="empty-sub">${historyDateFilter ? "Try a different date or show all." : "Start logging to build your history!"}</div>
+    </div></div>`;
+    return;
+  }
+
+  el.innerHTML = sortedDates.map(date => {
+    const entries = grouped[date];
+    const dayTotal = entries.reduce((s, e) => s + e.value, 0);
+    return `<div class="card">
+      <div class="date-group-header">
+        <span class="date-group-label">${formatDate(date)}</span>
+        <span class="date-group-total">${dayTotal} items</span>
+      </div>
+      ${entries.map(e => {
+        const cat = getCat(e.category);
+        const amt = getAmt(e.amountId);
+        return `<div class="entry-row" data-id="${e.id}">
+          <div class="entry-icon" style="background:${cat.color}15">${cat.emoji}</div>
+          <div class="entry-info">
+            <div class="entry-name">${cat.label}${e.isChallenge ? ' <span style="color:var(--pink-500)">(Challenge)</span>' : ''}</div>
+            <div class="entry-meta">${e.room}</div>
+          </div>
+          <span class="entry-badge" style="background:${cat.color}15;color:${cat.color}">${amt.label}</span>
+          <button class="entry-delete" onclick="deleteEntry(${e.id})" title="Delete">&#10005;</button>
+        </div>`;
+      }).join("")}
+    </div>`;
+  }).join("");
+}
+
+function renderChallenge() {
+  const seed = currentDate.split("-").reduce((acc, n) => acc + parseInt(n), 0);
+  const ch = CHALLENGES[seed % CHALLENGES.length];
+  const cat = getCat(ch.category);
+
+  document.getElementById("challenge-text").textContent = ch.text;
+  document.getElementById("challenge-meta").innerHTML = `<span>${cat.emoji} ${cat.label}</span><span>·</span><span>${ch.room}</span>`;
+
+  const actionEl = document.getElementById("challenge-action");
+  if (state.completedChallenges[currentDate]) {
+    actionEl.innerHTML = `<div class="challenge-done">&#127942; Challenge Complete!</div>`;
+  } else {
+    actionEl.innerHTML = `<button class="btn-challenge" onclick="completeChallenge()">I Did It!</button>`;
+  }
+
+  // Count for quarter
+  const qk = getQuarterInfo(currentDate).label;
+  const qCount = Object.keys(state.completedChallenges).filter(d => getQuarterInfo(d).label === qk).length;
+  document.getElementById("challenges-count").textContent = qCount;
+}
+
+function renderProgress() {
+  const qi = getQuarterInfo(currentDate);
+  const qEntries = getQuarterEntries();
+  const qk = qi.label;
+  const goals = state.goals[qk] || {};
+
+  document.getElementById("progress-title").textContent = qi.label + " Progress by Category";
+  document.getElementById("progress-subtitle").textContent = `Day ${qi.dayOfQ} of ${qi.totalDays} in the quarter`;
+
+  // Category totals
+  const catTotals = {};
+  CATEGORIES.forEach(c => catTotals[c.id] = 0);
+  qEntries.forEach(e => catTotals[e.category] = (catTotals[e.category] || 0) + e.value);
+
+  const hasData = Object.values(catTotals).some(v => v > 0) || Object.values(goals).some(v => v > 0);
+
+  document.getElementById("progress-empty").style.display = hasData ? "none" : "block";
+  document.querySelector("#tab-progress .chart-container").style.display = hasData ? "block" : "none";
+
+  if (hasData) {
+    const labels = [];
+    const actuals = [];
+    const goalVals = [];
+    const colors = [];
+
+    CATEGORIES.forEach(c => {
+      if ((catTotals[c.id] || 0) > 0 || (goals[c.id] || 0) > 0) {
+        labels.push(c.label.split(" ")[0]);
+        actuals.push(catTotals[c.id] || 0);
+        goalVals.push(goals[c.id] || 0);
+        colors.push(c.color);
+      }
+    });
+
+    if (progressChart) progressChart.destroy();
+    progressChart = new Chart(document.getElementById("progress-chart"), {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          { label: "Goal", data: goalVals, backgroundColor: "#e5e0dd", borderRadius: 4, barPercentage: 0.7 },
+          { label: "Decluttered", data: actuals, backgroundColor: colors, borderRadius: 4, barPercentage: 0.7 },
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: true, labels: { font: { size: 10 }, usePointStyle: true, pointStyle: "rectRounded" } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+          y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+        }
+      }
+    });
+  }
+
+  // Room breakdown
+  const roomTotals = {};
+  qEntries.forEach(e => roomTotals[e.room] = (roomTotals[e.room] || 0) + e.value);
+  const roomData = Object.entries(roomTotals).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+  const roomCard = document.getElementById("room-chart-card");
+  if (roomData.length > 0) {
+    roomCard.style.display = "block";
+    const roomColors = ["#b5635a", "#7a6340", "#c07050", "#5a8a6a", "#8a7a40", "#b05a70", "#5a7a7a", "#c07a3a"];
+    if (roomChart) roomChart.destroy();
+    roomChart = new Chart(document.getElementById("room-chart"), {
+      type: "doughnut",
+      data: {
+        labels: roomData.map(r => r[0]),
+        datasets: [{ data: roomData.map(r => r[1]), backgroundColor: roomColors.slice(0, roomData.length), borderWidth: 0 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "55%",
+        plugins: { legend: { position: "bottom", labels: { font: { size: 10 }, usePointStyle: true, pointStyle: "circle", padding: 12 } } }
+      }
+    });
+  } else {
+    roomCard.style.display = "none";
+  }
+
+  // Category breakdown cards
+  const breakdownCard = document.getElementById("category-breakdown-card");
+  const breakdownEl = document.getElementById("category-breakdown");
+  const activeCats = CATEGORIES.filter(c => (catTotals[c.id] || 0) > 0 || (goals[c.id] || 0) > 0);
+  if (activeCats.length > 0) {
+    breakdownCard.style.display = "block";
+    breakdownEl.innerHTML = activeCats.map(c => {
+      const actual = catTotals[c.id] || 0;
+      const goal = goals[c.id] || 0;
+      const pct = goal > 0 ? Math.min(100, Math.round((actual / goal) * 100)) : 0;
+      return `<div class="cat-row">
+        <div class="goal-icon" style="background:${c.color}15">${c.emoji}</div>
+        <div class="cat-bar-wrap">
+          <div class="cat-bar-header">
+            <span class="cat-bar-name">${c.label}</span>
+            <span class="cat-bar-nums">${actual}${goal > 0 ? ' / ' + goal : ''}</span>
+          </div>
+          ${goal > 0 ? `<div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${pct}%;background:${c.color}"></div></div>` : ''}
+        </div>
+        ${goal > 0 ? `<span class="cat-pct" style="color:${pct >= 100 ? '#16a34a' : c.color}">${pct}%</span>` : ''}
+      </div>`;
+    }).join("");
+  } else {
+    breakdownCard.style.display = "none";
+  }
+}
+
+function renderGoals() {
+  const qi = getQuarterInfo(currentDate);
+  const qk = qi.label;
+  const goals = state.goals[qk] || {};
+  const qEntries = getQuarterEntries();
+  const catTotals = {};
+  CATEGORIES.forEach(c => catTotals[c.id] = 0);
+  qEntries.forEach(e => catTotals[e.category] = (catTotals[e.category] || 0) + e.value);
+
+  document.getElementById("goals-title").textContent = qi.label + " Goals";
+  document.getElementById("goals-total").textContent = Object.values(goals).reduce((s, v) => s + v, 0);
+
+  const list = document.getElementById("goals-list");
+  list.innerHTML = CATEGORIES.map(c => {
+    const goal = goals[c.id] || 0;
+    const actual = catTotals[c.id] || 0;
+    return `<div class="goal-row">
+      <div class="goal-icon" style="background:${c.color}15">${c.emoji}</div>
+      <span class="goal-label">${c.label}</span>
+      <span class="goal-actual">${actual}</span>
+      <span class="goal-slash">/</span>
+      <input class="goal-input" type="number" min="0" max="999" value="${goal || ''}" placeholder="0" data-cat="${c.id}" onchange="setGoal('${c.id}', this.value)">
+    </div>`;
+  }).join("");
+}
+
+// ─── ACTIONS ───
+function logEntry() {
+  if (!selCategory || !selRoom || !selAmount) return;
+  const amt = getAmt(selAmount);
+  state.entries.push({
+    id: Date.now(), date: currentDate, category: selCategory,
+    room: selRoom, amountId: selAmount, value: amt.value
+  });
+  selCategory = ""; selRoom = ""; selAmount = "";
+  saveState();
+  renderAll();
+  // Show toast
+  const toast = document.getElementById("log-toast");
+  toast.style.display = "flex";
+  setTimeout(() => toast.style.display = "none", 2000);
+}
+
+function deleteEntry(id) {
+  state.entries = state.entries.filter(e => e.id !== id);
+  saveState();
+  renderAll();
+}
+
+function undoLast() {
+  state.entries.pop();
+  saveState();
+  renderAll();
+}
+
+function completeChallenge() {
+  state.completedChallenges[currentDate] = true;
+  const seed = currentDate.split("-").reduce((acc, n) => acc + parseInt(n), 0);
+  const ch = CHALLENGES[seed % CHALLENGES.length];
+  state.entries.push({
+    id: Date.now(), date: currentDate, category: ch.category,
+    room: ch.room, amountId: "some", value: 5, isChallenge: true
+  });
+  saveState();
+  renderAll();
+}
+
+function setGoal(catId, value) {
+  const qk = getQuarterInfo(currentDate).label;
+  if (!state.goals[qk]) state.goals[qk] = {};
+  state.goals[qk][catId] = parseInt(value) || 0;
+  saveState();
+  renderAll();
+}
+
+function applyPreset(amount) {
+  const qk = getQuarterInfo(currentDate).label;
+  const goals = {};
+  CATEGORIES.forEach(c => goals[c.id] = amount);
+  state.goals[qk] = goals;
+  saveState();
+  renderAll();
+}
+
+function setHistoryFilter(date) {
+  historyDateFilter = date;
+  document.getElementById("history-date-filter").value = date;
+  renderHistory();
+}
+
+function clearHistoryFilter() {
+  historyDateFilter = "";
+  document.getElementById("history-date-filter").value = "";
+  renderHistory();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `declutter-data-${currentDate}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.entries && Array.isArray(data.entries)) {
+        state = data;
+        saveState();
+        renderAll();
+      } else {
+        alert("Invalid data file.");
+      }
+    } catch(err) {
+      alert("Could not read file. Make sure it's a valid JSON export.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function clearAllData() {
+  if (confirm("Are you sure you want to delete all your decluttering data? This can't be undone.")) {
+    state = { entries: [], goals: {}, completedChallenges: {} };
+    saveState();
+    renderAll();
+  }
+}
+
+// ─── INIT ───
+function init() {
+  loadState();
+
+  // Date
+  document.getElementById("current-date").value = currentDate;
+  document.getElementById("current-date").addEventListener("change", function() {
+    currentDate = this.value;
+    renderAll();
+  });
+
+  // Tab switching
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", function() {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+      this.classList.add("active");
+      document.getElementById("tab-" + this.dataset.tab).classList.add("active");
+      // Re-render charts when switching to progress
+      if (this.dataset.tab === "progress") renderProgress();
+    });
+  });
+
+  // Category dropdown
+  const catDropdown = document.getElementById("cat-dropdown");
+  catDropdown.innerHTML = CATEGORIES.map(c =>
+    `<button class="dropdown-item" data-id="${c.id}">${c.emoji} ${c.label}</button>`
+  ).join("");
+  document.getElementById("cat-btn").addEventListener("click", () => {
+    catDropdown.style.display = catDropdown.style.display === "none" ? "block" : "none";
+    document.getElementById("room-dropdown").style.display = "none";
+  });
+  catDropdown.querySelectorAll(".dropdown-item").forEach(item => {
+    item.addEventListener("click", function() {
+      selCategory = this.dataset.id;
+      catDropdown.style.display = "none";
+      renderLogForm();
+    });
+  });
+
+  // Room dropdown
+  const roomDropdown = document.getElementById("room-dropdown");
+  roomDropdown.innerHTML = ROOMS.map(r =>
+    `<button class="dropdown-item" data-id="${r}">${r}</button>`
+  ).join("");
+  document.getElementById("room-btn").addEventListener("click", () => {
+    roomDropdown.style.display = roomDropdown.style.display === "none" ? "block" : "none";
+    catDropdown.style.display = "none";
+  });
+  roomDropdown.querySelectorAll(".dropdown-item").forEach(item => {
+    item.addEventListener("click", function() {
+      selRoom = this.dataset.id;
+      roomDropdown.style.display = "none";
+      renderLogForm();
+    });
+  });
+
+  // Close dropdowns when clicking outside
+  document.addEventListener("click", function(e) {
+    if (!e.target.closest("#cat-btn") && !e.target.closest("#cat-dropdown")) catDropdown.style.display = "none";
+    if (!e.target.closest("#room-btn") && !e.target.closest("#room-dropdown")) roomDropdown.style.display = "none";
+  });
+
+  // Amount buttons
+  const amountGrid = document.getElementById("amount-grid");
+  amountGrid.innerHTML = AMOUNTS.map(a =>
+    `<button class="amount-btn" data-id="${a.id}">
+      <span class="num">${a.emoji}</span>
+      <span class="lbl">${a.label}</span>
+    </button>`
+  ).join("");
+  amountGrid.querySelectorAll(".amount-btn").forEach(btn => {
+    btn.addEventListener("click", function() {
+      selAmount = this.dataset.id;
+      renderLogForm();
+    });
+  });
+
+  // Log button
+  document.getElementById("log-btn").addEventListener("click", logEntry);
+  document.getElementById("undo-btn").addEventListener("click", undoLast);
+
+  // View all history
+  document.getElementById("view-all-btn").addEventListener("click", function() {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+    document.querySelector('[data-tab="history"]').classList.add("active");
+    document.getElementById("tab-history").classList.add("active");
+  });
+
+  // History filter
+  document.getElementById("history-date-filter").addEventListener("change", function() {
+    historyDateFilter = this.value;
+    renderHistory();
+  });
+  document.getElementById("history-clear-filter").addEventListener("click", clearHistoryFilter);
+
+  // Presets
+  document.getElementById("preset-light").addEventListener("click", () => applyPreset(5));
+  document.getElementById("preset-mod").addEventListener("click", () => applyPreset(15));
+  document.getElementById("preset-ambi").addEventListener("click", () => applyPreset(30));
+
+  // Data management
+  document.getElementById("export-btn").addEventListener("click", exportData);
+  document.getElementById("import-btn").addEventListener("click", () => document.getElementById("import-input").click());
+  document.getElementById("import-input").addEventListener("change", function() { if (this.files[0]) importData(this.files[0]); this.value = ""; });
+  document.getElementById("clear-btn").addEventListener("click", clearAllData);
+
+  renderAll();
+
+  // Register service worker for PWA / offline support
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
